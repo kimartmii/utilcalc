@@ -50,10 +50,14 @@ jobs:
           fi
 
       - name: Trigger Timeweb Cloud App Platform deploy
-        if: ${{ secrets.TIMEWEB_API_TOKEN != '' && (steps.commit_step.outputs.changed == 'true' || github.event_name == 'workflow_dispatch') }}
+        if: ${{ steps.commit_step.outputs.changed == 'true' || github.event_name == 'workflow_dispatch' }}
         env:
           TIMEWEB_API_TOKEN: ${{ secrets.TIMEWEB_API_TOKEN }}
         run: |
+          if [ -z "${TIMEWEB_API_TOKEN}" ]; then
+            echo "TIMEWEB_API_TOKEN не задан — пропуск."
+            exit 0
+          fi
           HTTP_CODE=$(curl -sS -o /tmp/tw_resp.txt -w "%{http_code}" \
             -X POST "https://api.timeweb.cloud/api/v1/apps/303217/deploy" \
             -H "Authorization: Bearer ${TIMEWEB_API_TOKEN}" \
