@@ -1,4 +1,4 @@
-name: Ежедневное обновление курсов ЦБ РФ и IndexNow
+name: Ежедневное обновление курсов ЦБ РФ и автодеплой
 
 on:
   schedule:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  update-rates:
+  update-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -33,10 +33,12 @@ jobs:
       - name: Verify math and catalog
         run: node scripts/verify_math.mjs
 
-      - name: Commit updated rates (triggers Timeweb App Platform deploy)
+      - name: Commit updated rates
+        id: commit_step
         run: |
           if git diff --quiet src/data/rates.json; then
-            echo "Курсы ЦБ не изменились — коммит не требуется."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Курсы ЦБ не изменились."
           else
             git config user.name "utilcalc-bot"
             git config user.email "bot@utilcalc.ru"
@@ -44,14 +46,32 @@ jobs:
             CBR_DATE=$(python -c "import json; print(json.load(open('src/data/rates.json'))['cbrDate'])")
             git commit -m "chore: обновление курсов ЦБ РФ (${CBR_DATE})"
             git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build and ping Yandex IndexNow (if INDEXNOW_KEY secret is set)
-        if: ${{ secrets.INDEXNOW_KEY != '' }}
+      - name: Trigger Timeweb Cloud App Platform deploy
+        if: ${{ secrets.TIMEWEB_API_TOKEN != '' && (steps.commit_step.outputs.changed == 'true' || github.event_name == 'workflow_dispatch') }}
+        env:
+          TIMEWEB_API_TOKEN: ${{ secrets.TIMEWEB_API_TOKEN }}
+        run: |
+          HTTP_CODE=$(curl -sS -o /tmp/tw_resp.txt -w "%{http_code}" \
+            -X POST "https://api.timeweb.cloud/api/v1/apps/303217/deploy" \
+            -H "Authorization: Bearer ${TIMEWEB_API_TOKEN}" \
+            -H "Content-Type: application/json")
+          cat /tmp/tw_resp.txt
+          echo ""
+          echo "Timeweb Deploy API HTTP: ${HTTP_CODE}"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi
+
+      - name: Ping Yandex IndexNow after update
+        if: ${{ steps.commit_step.outputs.changed == 'true' }}
         env:
           INDEXNOW_HOST: utilcalc.ru
-          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          INDEXNOW_KEY: 7f9b2c4e8a1d6f3c5b0e9a2d4c8f1e6a
         run: |
           npm ci --no-audit --no-fund
           npm run build
+          sleep 45
           python scripts/submit_indexnow.py
