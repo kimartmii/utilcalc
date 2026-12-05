@@ -58,10 +58,12 @@ jobs:
             echo "TIMEWEB_API_TOKEN не задан — пропуск."
             exit 0
           fi
+          COMMIT_SHA=$(git rev-parse HEAD)
           HTTP_CODE=$(curl -sS -o /tmp/tw_resp.txt -w "%{http_code}" \
             -X POST "https://api.timeweb.cloud/api/v1/apps/303217/deploy" \
             -H "Authorization: Bearer ${TIMEWEB_API_TOKEN}" \
-            -H "Content-Type: application/json")
+            -H "Content-Type: application/json" \
+            -d "{\"commit_sha\":\"${COMMIT_SHA}\"}")
           cat /tmp/tw_resp.txt
           echo ""
           echo "Timeweb Deploy API HTTP: ${HTTP_CODE}"
