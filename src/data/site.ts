@@ -23,32 +23,31 @@ export const SITE = {
     blockBottom: '',  // например: 'R-A-1234567-3'
   },
 
-  // Партнёрские ссылки (CPA под самозанятых: Пампаду / Admitad / Автотека)
-  // Замени '#' на свои реферальные ссылки после регистрации в Пампаду (pampadu.ru)
+  // Партнёрские ссылки Пампаду (площадка utilcalc, siteId=31354, работают с самозанятыми)
   affiliates: {
     osago: {
       enabled: true,
       title: 'Рассчитать ОСАГО на ввозимое авто',
-      subtitle: 'Сравнение 18 страховых компаний онлайн за 2 минуты без доплат',
-      cta: 'Узнать цену полиса',
-      url: '#partner-osago-pampadu',
-      badge: 'Партнёр · ОСАГО',
+      subtitle: 'Сравнение страховых компаний онлайн за 2 минуты, полис сразу на почту',
+      cta: 'Узнать цену ОСАГО',
+      url: 'https://b2c.pampadu.ru/index.html#e36dc892-b23e-47e1-8481-574eeb568ff5',
+      badge: 'Реклама · ОСАГО',
     },
-    autoCheck: {
+    kasko: {
       enabled: true,
-      title: 'Проверить историю авто до покупки',
-      subtitle: 'Пробег, ДТП, расчёты ремонта, залоги и ограничения по VIN',
-      cta: 'Проверить по VIN',
-      url: '#partner-vin-check',
-      badge: 'Партнёр · Проверка',
+      title: 'КАСКО на авто онлайн (ВСК)',
+      subtitle: 'Расчёт защиты от угона и ущерба для нового или пригнанного авто',
+      cta: 'Рассчитать КАСКО',
+      url: 'https://trk.ppdu.ru/click/MD85NJ3n?erid=2SDnjeJfe47&siteId=31354',
+      badge: 'Реклама · ВСК · erid: 2SDnjeJfe47',
     },
     autoLoan: {
       enabled: true,
-      title: 'Не хватает на растаможку? Автокредит онлайн',
-      subtitle: 'Предварительное одобрение в нескольких банках по паспорту',
-      cta: 'Подобрать ставку',
-      url: '#partner-autoloan-pampadu',
-      badge: 'Партнёр · Финансы',
+      title: 'Автокредит на покупку и растаможку (Т-Банк)',
+      subtitle: 'Онлайн-заявка за пару минут без визита в отделение и лишних справок',
+      cta: 'Узнать условия',
+      url: 'https://trk.ppdu.ru/click/eT4oMxTe?erid=2SDnjcbdEaL&siteId=31354',
+      badge: 'Реклама · Т-Банк · erid: 2SDnjcbdEaL',
     },
   },
 } as const;
