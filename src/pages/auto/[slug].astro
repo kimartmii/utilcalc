@@ -1,0 +1,221 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Calculator from '../../components/Calculator.astro';
+import CarCard from '../../components/CarCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import AffiliateBanner from '../../components/AffiliateBanner.astro';
+import { SITE } from '../../data/site';
+import { calculateImport, formatRub, type AgeBracket } from '../../lib/calculator';
+import {
+  AGE_LABELS,
+  CARS,
+  ENGINE_LABELS,
+  getCarCalc,
+  getRelatedCars,
+  RATES_DATA,
+  type CarEntry,
+} from '../../lib/catalog';
+
+export function getStaticPaths() {
+  return CARS.map((car) => ({
+    params: { slug: car.slug },
+    props: { car },
+  }));
+}
+
+interface Props {
+  car: CarEntry;
+}
+
+const COUNTRY_FROM: Record<CarEntry['country'], string> = {
+  Китай: 'из Китая',
+  Корея: 'из Кореи',
+  Япония: 'из Японии',
+  Европа: 'из Европы',
+};
+
+const { car } = Astro.props;
+const calc = getCarCalc(car);
+const related = getRelatedCars(car, 6);
+const fullName = `${car.brand} ${car.model}`;
+const isEvLike = car.engineType === 'ev' || car.engineType === 'erev';
+
+const ages: AgeBracket[] = ['under3', '3to5', 'over5'];
+const ageRows = ages.map((age) => ({
+  age,
+  label: AGE_LABELS[age],
+  res: calculateImport(
+    {
+      buyer: 'personal',
+      engineType: car.engineType,
+      age,
+      volumeCc: car.volumeCc,
+      powerHp: car.powerHp,
+      price: car.defaultPrice,
+      currency: car.currency,
+    },
+    RATES_DATA.rates,
+  ),
+}));
+
+const faqs = [
+  {
+    q: `Сколько составляет утильсбор на ${fullName} (${car.trim}) в 2026 году?`,
+    a: calc.util.isPreferential
+      ? `При ввозе физлицом для личного пользования на ${fullName} (${car.powerHp} л.с.) действует льготный утильсбор: ${formatRub(calc.util.fee2026)} (${AGE_LABELS[car.defaultAge].toLowerCase()}). Главное условие — не продавать автомобиль в течение 12 месяцев.`
+      : `Для ${fullName} (${car.powerHp} л.с.) льготный порог превышен, поэтому в 2026 году применяется коммерческий утильсбор — ${formatRub(calc.util.fee2026)} (коэффициент ${calc.util.coeff2026}) для категории «${AGE_LABELS[car.defaultAge]}».`,
+  },
+  {
+    q: `На сколько вырастет утильсбор на ${fullName} с 1 января 2027 года?`,
+    a: calc.delta2027 > 0
+      ? `С 1 января 2027 года коммерческий утильсбор на ${fullName} вырастет на ${formatRub(calc.delta2027)} — с ${formatRub(calc.util.fee2026)} до ${formatRub(calc.util.fee2027)} (коэффициент ${calc.util.coeff2027}).`
+      : `Для ${fullName} (${car.powerHp} л.с.) при личном ввозе физлицом ставка остаётся льготной — ${formatRub(calc.util.fee2027)} без повышения в 2027 году.`,
+  },
+  {
+    q: `Сколько стоит полная растаможка ${fullName} ${COUNTRY_FROM[car.country]}?`,
+    a: `По курсу ЦБ РФ на ${RATES_DATA.cbrDate} сумма таможенных платежей (пошлина ${formatRub(calc.dutyRub)}, утильсбор ${formatRub(calc.util.fee2026)} и сбор ${formatRub(calc.customsClearanceRub)}) составляет ${formatRub(calc.totalCustoms2026)}. Вместе со стоимостью авто — ориентировочно ${formatRub(calc.grandTotal2026)} (без учёта логистики и брокера).`,
+  },
+  {
+    q: `В каком возрасте выгоднее ввозить ${fullName}?`,
+    a: `Сравни таблицу ниже: для ДВС обычно минимальная таможенная пошлина приходится на возраст от 3 до 5 лет (фиксированная ставка в евро за см³), но утильсбор на машины старше 3 лет по коммерческой шкале заметно выше, чем на новые до 3 лет.`,
+  },
+];
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Калькулятор', item: SITE.domain },
+      { '@type': 'ListItem', position: 2, name: car.brand, item: `${SITE.domain}/brand/${car.brandSlug}/` },
+      { '@type': 'ListItem', position: 3, name: `${fullName} ${car.trim}`, item: `${SITE.domain}/auto/${car.slug}/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`Утильсбор и растаможка ${fullName} (${car.trim}) 2026–2027 — онлайн калькулятор`}
+  description={`Точный расчёт утильсбора на ${fullName} ${car.trim} в декабре 2026 (${formatRub(calc.util.fee2026)}) и с 1 января 2027 (${formatRub(calc.util.fee2027)}). Таможенная пошлина по курсу ЦБ РФ ${RATES_DATA.cbrDate}.`}
+  canonicalPath={`/auto/${car.slug}/`}
+  schemas={schemas}
+>
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="/">Калькулятор</a>
+    <span>/</span>
+    <a href={`/brand/${car.brandSlug}/`}>{car.brand}</a>
+    <span>/</span>
+    <span>{fullName}</span>
+  </nav>
+
+  <section class="hero">
+    <span class="hero-kicker">
+      {car.country} · {car.body} · {ENGINE_LABELS[car.engineType]}
+    </span>
+    <h1>Утильсбор и растаможка {fullName} 2026–2027</h1>
+    <p class="hero-sub">
+      Комплектация <strong>{car.trim}</strong>
+      {car.volumeCc > 0 ? ` (${car.volumeCc} см³)` : ''}.
+      {car.note}
+    </p>
+  </section>
+
+  <Calculator
+    initial={{
+      buyer: 'personal',
+      engineType: car.engineType,
+      age: car.defaultAge,
+      volumeCc: car.volumeCc,
+      powerHp: car.powerHp,
+      price: car.defaultPrice,
+      currency: car.currency,
+      label: `${fullName} ${car.trim}`,
+    }}
+  />
+
+  <AdSlot slotName="top" />
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Сравнение платежей {fullName} по возрасту авто</h2>
+        <p>Расчёт для физлица при цене {car.defaultPrice.toLocaleString('ru-RU')} {car.currency} (курс ЦБ {RATES_DATA.cbrDate})</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>Возраст авто</th>
+            <th>Пошлина{isEvLike && car.engineType === 'ev' ? ' + НДС + акциз' : ' ЕТС'}</th>
+            <th>Утильсбор 2026</th>
+            <th>Утильсбор 2027</th>
+            <th>Рост в 2027</th>
+            <th>Итого таможня (2026)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ageRows.map((row) => (
+            <tr>
+              <td><strong>{row.label}</strong></td>
+              <td>{formatRub(row.res.dutyRub + row.res.exciseRub + row.res.vatRub)}</td>
+              <td>{formatRub(row.res.util.fee2026)}</td>
+              <td><strong>{formatRub(row.res.util.fee2027)}</strong></td>
+              <td>
+                {row.res.delta2027 > 0 ? (
+                  <span class="delta-badge delta-up">+{formatRub(row.res.delta2027)}</span>
+                ) : (
+                  <span class="delta-badge delta-same">Без роста</span>
+                )}
+              </td>
+              <td><strong>{formatRub(row.res.totalCustoms2026)}</strong></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <AffiliateBanner />
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Вопросы по растаможке {fullName}</h2>
+    </div>
+    <div class="faq-list">
+      {faqs.map((item) => (
+        <details class="faq-item" open={item === faqs[0]}>
+          <summary>{item.q}</summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <AdSlot slotName="mid" />
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Похожие модели и альтернативы до 160 л.с.</h2>
+        <p>Сравни утильсбор на соседние модели марки {car.brand} и льготные аналоги</p>
+      </div>
+      <a href="/lgota-do-160-ls/" style="font-weight:700;font-size:0.9rem;">Все авто до 160 л.с. →</a>
+    </div>
+    <div class="cars-grid">
+      {related.map((item) => (
+        <CarCard car={item} />
+      ))}
+    </div>
+  </section>
+</BaseLayout>

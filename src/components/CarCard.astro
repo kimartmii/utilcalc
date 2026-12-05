@@ -1,0 +1,58 @@
+---
+import { formatRub } from '../lib/calculator';
+import { AGE_LABELS, getCarCalc, type CarEntry } from '../lib/catalog';
+
+interface Props {
+  car: CarEntry;
+}
+
+const { car } = Astro.props;
+const calc = getCarCalc(car);
+const isPref = calc.util.isPreferential;
+---
+
+<a
+  class="car-card"
+  href={`/auto/${car.slug}/`}
+  data-search={`${car.brand} ${car.model} ${car.trim} ${car.country}`.toLowerCase()}
+  data-country={car.country}
+  data-pref={isPref ? '1' : '0'}
+>
+  <div>
+    <div class="car-card-top">
+      <div>
+        <h3 class="car-title">{car.brand} {car.model}</h3>
+        <div class="car-trim">{car.trim}</div>
+      </div>
+      <span class={`badge ${isPref ? 'badge-green' : 'badge-amber'}`}>
+        {isPref ? 'Льгота' : '> 160 л.с.'}
+      </span>
+    </div>
+
+    <div class="car-meta" style="margin-top:10px;">
+      <span>{car.country}</span>
+      <span>·</span>
+      <span>{AGE_LABELS[car.defaultAge]}</span>
+      {car.volumeCc > 0 && (
+        <>
+          <span>·</span>
+          <span class="num">{car.volumeCc} см³</span>
+        </>
+      )}
+    </div>
+  </div>
+
+  <div class="car-prices">
+    <div>
+      <div style="font-size:0.74rem;color:var(--subtle);">Утильсбор 2026</div>
+      <div class="car-util-val num">{formatRub(calc.util.fee2026)}</div>
+    </div>
+    <div style="text-align:right;">
+      {calc.delta2027 > 0 ? (
+        <span class="delta-badge delta-up num">2027: +{formatRub(calc.delta2027)}</span>
+      ) : (
+        <span class="delta-badge delta-same">2027: без роста</span>
+      )}
+    </div>
+  </div>
+</a>

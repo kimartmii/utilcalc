@@ -1,0 +1,160 @@
+---
+import '../styles/global.css';
+import { SITE } from '../data/site';
+import { RATES_DATA } from '../lib/catalog';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  schemas?: Record<string, unknown>[];
+}
+
+const { title, description, canonicalPath = '/', schemas = [] } = Astro.props;
+const currentPath = Astro.url.pathname;
+const canonicalUrl = new URL(canonicalPath, SITE.domain).toString();
+const eurShort = RATES_DATA.rates.EUR.toFixed(2).replace('.', ',');
+const cnyShort = RATES_DATA.rates.CNY.toFixed(2).replace('.', ',');
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="theme-color" content="#1D4ED8" />
+
+    {schemas.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
+
+    {SITE.yandexMetrikaId > 0 && (
+      <script is:inline define:vars={{ ymId: SITE.yandexMetrikaId }}>
+        (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+        (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+        ym(ymId, "init", { clickmap:true, trackLinks:true, accurateTrackBounce:true });
+      </script>
+    )}
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark">АУ</span>
+          <span>{SITE.brandName}</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Основная навигация">
+          <a href="/" class={currentPath === '/' ? 'active' : ''}>Калькулятор</a>
+          <a href="/lgota-do-160-ls/" class={currentPath.startsWith('/lgota-do-160-ls') ? 'active' : ''}>
+            До 160 л.с.
+          </a>
+          <a href="/sravnenie/" class={currentPath.startsWith('/sravnenie') ? 'active' : ''}>
+            Сравнение
+          </a>
+          <a href="/gibridy-i-elektro/" class={currentPath.startsWith('/gibridy-i-elektro') ? 'active' : ''}>
+            Гибриды и EV
+          </a>
+          <a href="/stavki-2026-2027/" class={currentPath.startsWith('/stavki-2026-2027') ? 'active' : ''}>
+            Ставки 2026–2027
+          </a>
+        </nav>
+
+        <div class="rates-pill num" title={`Курсы ЦБ РФ на ${RATES_DATA.cbrDate}`}>
+          <span class="dot-live" aria-hidden="true"></span>
+          <span>ЦБ {RATES_DATA.cbrDate}:</span>
+          <strong>€ {eurShort}</strong>
+          <span>·</span>
+          <strong>¥ {cnyShort}</strong>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <p class="footer-title">{SITE.brandName} — расчёт утильсбора и растаможки</p>
+            <p style="margin:0;">
+              Ориентировочный расчёт по ПП РФ № 1291 (в ред. ПП № 1713), Решению Совета ЕЭК № 107 и ПП РФ № 1637.
+              Не является публичной офертой — перед оплатой уточняйте ставку у таможенного брокера по ЭПТС/СБКТС.
+            </p>
+          </div>
+
+          <div>
+            <p class="footer-title">Разделы и импорт</p>
+            <ul class="footer-links">
+              <li><a href="/">Универсальный калькулятор</a></li>
+              <li><a href="/lgota-do-160-ls/">Льготные авто до 160 л.с.</a></li>
+              <li><a href="/sravnenie/">Сравнение двух авто</a></li>
+              <li><a href="/gibridy-i-elektro/">Гибриды и электромобили</a></li>
+              <li><a href="/iz-kitaya/">Китай</a> · <a href="/iz-korei/">Корея</a> · <a href="/iz-yaponii/">Япония</a> · <a href="/iz-evropy/">Европа</a></li>
+              <li><a href="/stavki-2026-2027/">Таблицы ставок 2026–2027</a> · <a href="/privacy/">152-ФЗ</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="footer-title">Владелец площадки</p>
+            <p style="margin:0 0 6px;">{SITE.owner.status}</p>
+            <p style="margin:0 0 6px;">{SITE.owner.fullName}</p>
+            <p style="margin:0;">ИНН: {SITE.owner.inn}</p>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2026 {SITE.brandName}</span>
+          <span>Курсы валют: {RATES_DATA.source} ({RATES_DATA.cbrDate})</span>
+        </div>
+      </div>
+    </footer>
+
+    <div class="cookie-banner" id="cookie-banner" role="dialog" aria-label="Уведомление о cookie">
+      <span>
+        Мы используем файлы cookie для аналитики и показа рекламы. Подробнее — в
+        <a href="/privacy/">политике конфиденциальности</a>.
+      </span>
+      <button type="button" class="cookie-btn" id="cookie-accept">Понятно</button>
+    </div>
+
+    <script is:inline>
+      (function () {
+        var key = 'autoutil_cookie_ok';
+        var banner = document.getElementById('cookie-banner');
+        var btn = document.getElementById('cookie-accept');
+        if (!banner || !btn) return;
+        var accepted = false;
+        try {
+          accepted = localStorage.getItem(key) === '1';
+        } catch (e) {}
+        if (!accepted) {
+          banner.classList.add('show');
+        }
+        btn.addEventListener('click', function () {
+          try {
+            localStorage.setItem(key, '1');
+          } catch (e) {}
+          banner.classList.remove('show');
+          banner.style.display = 'none';
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,495 @@
+---
+import {
+  calculateImport,
+  formatNum,
+  formatRub,
+  type AgeBracket,
+  type BuyerType,
+  type CurrencyCode,
+  type EngineType,
+} from '../lib/calculator';
+import { RATES_DATA } from '../lib/catalog';
+
+interface Props {
+  initial?: {
+    buyer?: BuyerType;
+    engineType?: EngineType;
+    age?: AgeBracket;
+    volumeCc?: number;
+    powerHp?: number;
+    price?: number;
+    currency?: CurrencyCode;
+    label?: string;
+  };
+}
+
+const init = {
+  buyer: Astro.props.initial?.buyer ?? 'personal',
+  engineType: Astro.props.initial?.engineType ?? 'ice',
+  age: Astro.props.initial?.age ?? 'under3',
+  volumeCc: Astro.props.initial?.volumeCc ?? 1969,
+  powerHp: Astro.props.initial?.powerHp ?? 238,
+  price: Astro.props.initial?.price ?? 185000,
+  currency: Astro.props.initial?.currency ?? 'CNY',
+  label: Astro.props.initial?.label ?? 'Автомобиль',
+};
+
+const ssr = calculateImport(init, RATES_DATA.rates);
+const ratesJson = JSON.stringify(RATES_DATA.rates);
+---
+
+<section
+  class="calc-grid"
+  id="autoutil-calc"
+  data-rates={ratesJson}
+  data-cbr-date={RATES_DATA.cbrDate}
+  data-car-label={init.label}
+>
+  <!-- Левая колонка: параметры -->
+  <div class="card calc-form">
+    <div class="field-group">
+      <div class="field-label">
+        <span>Кто ввозит автомобиль</span>
+        <span class="field-hint">Влияет на льготу и НДС</span>
+      </div>
+      <div class="segmented" role="group" aria-label="Кто ввозит">
+        <button
+          type="button"
+          class="seg-btn"
+          data-group="buyer"
+          data-val="personal"
+          aria-pressed={init.buyer === 'personal' ? 'true' : 'false'}
+        >
+          Физлицо (для себя)
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          data-group="buyer"
+          data-val="commercial"
+          aria-pressed={init.buyer === 'commercial' ? 'true' : 'false'}
+        >
+          Юрлицо / перепродажа
+        </button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">
+        <span>Возраст автомобиля</span>
+        <span class="field-hint">Определяет ставку ЕТС и утиль</span>
+      </div>
+      <div class="segmented" role="group" aria-label="Возраст автомобиля">
+        <button
+          type="button"
+          class="seg-btn"
+          data-group="age"
+          data-val="under3"
+          aria-pressed={init.age === 'under3' ? 'true' : 'false'}
+        >
+          До 3 лет
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          data-group="age"
+          data-val="3to5"
+          aria-pressed={init.age === '3to5' ? 'true' : 'false'}
+        >
+          3–5 лет
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          data-group="age"
+          data-val="over5"
+          aria-pressed={init.age === 'over5' ? 'true' : 'false'}
+        >
+          Старше 5 лет
+        </button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">
+        <span>Тип силовой установки</span>
+        <span class="field-hint">Разные пороги льготы (160 / 80 л.с.)</span>
+      </div>
+      <div class="segmented segmented-wrap" role="group" aria-label="Тип двигателя">
+        <button
+          type="button"
+          class="seg-btn"
+          data-group="engineType"
+          data-val="ice"
+          aria-pressed={init.engineType === 'ice' ? 'true' : 'false'}
+        >
+          Бензин / Дизель
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          data-group="engineType"
+          data-val="parallel_hybrid"
+          aria-pressed={init.engineType === 'parallel_hybrid' ? 'true' : 'false'}
+        >
+          Гибрид (PHEV)
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          data-group="engineType"
+          data-val="erev"
+          aria-pressed={init.engineType === 'erev' ? 'true' : 'false'}
+        >
+          Посл. гибрид (EREV)
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          data-group="engineType"
+          data-val="ev"
+          aria-pressed={init.engineType === 'ev' ? 'true' : 'false'}
+        >
+          Электро (EV)
+        </button>
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div class="field-group">
+        <label class="field-label" for="inp-volume">
+          <span>Объём ДВС</span>
+          <span class="field-hint" id="hint-volume">см³</span>
+        </label>
+        <div class="input-wrap">
+          <input
+            id="inp-volume"
+            class="input input-with-suffix num"
+            type="number"
+            min="0"
+            max="8000"
+            step="1"
+            value={init.volumeCc}
+            disabled={init.engineType === 'ev'}
+          />
+          <span class="input-suffix">см³</span>
+        </div>
+        <div class="quick-chips">
+          <button type="button" class="chip" data-fill="volume" data-val="1498">1.5 л</button>
+          <button type="button" class="chip" data-fill="volume" data-val="1998">2.0 л</button>
+          <button type="button" class="chip" data-fill="volume" data-val="2497">2.5 л</button>
+          <button type="button" class="chip" data-fill="volume" data-val="2993">3.0 л</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="inp-power">
+          <span id="label-power">
+            {init.engineType === 'ev' || init.engineType === 'erev' ? '30-мин мощность' : 'Мощность'}
+          </span>
+          <span class="field-hint num" id="hint-kw">{ssr.powerKw} кВт</span>
+        </label>
+        <div class="input-wrap">
+          <input
+            id="inp-power"
+            class="input input-with-suffix num"
+            type="number"
+            min="20"
+            max="1500"
+            step="1"
+            value={init.powerHp}
+          />
+          <span class="input-suffix">л.с.</span>
+        </div>
+        <div class="quick-chips">
+          <button type="button" class="chip" data-fill="power" data-val="150">150 л.с.</button>
+          <button type="button" class="chip" data-fill="power" data-val="160">160</button>
+          <button type="button" class="chip" data-fill="power" data-val="190">190</button>
+          <button type="button" class="chip" data-fill="power" data-val="238">238</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="inp-price">
+        <span>Стоимость автомобиля за рубежом</span>
+        <span class="field-hint num" id="hint-price-rub">≈ {formatRub(ssr.priceRub)}</span>
+      </label>
+      <div class="price-group">
+        <input
+          id="inp-price"
+          class="input num"
+          type="number"
+          min="0"
+          step="1000"
+          value={init.price}
+        />
+        <select id="inp-currency" class="select" aria-label="Валюта">
+          <option value="CNY" selected={init.currency === 'CNY'}>CNY ¥</option>
+          <option value="KRW" selected={init.currency === 'KRW'}>KRW ₩</option>
+          <option value="JPY" selected={init.currency === 'JPY'}>JPY ¥</option>
+          <option value="EUR" selected={init.currency === 'EUR'}>EUR €</option>
+          <option value="USD" selected={init.currency === 'USD'}>USD $</option>
+          <option value="RUB" selected={init.currency === 'RUB'}>RUB ₽</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Правая колонка: живой результат -->
+  <div class="card result-card" aria-live="polite">
+    <div
+      id="res-banner"
+      class={`status-banner ${ssr.util.isPreferential ? 'status-green' : 'status-amber'}`}
+    >
+      <strong id="res-banner-title">
+        {ssr.util.isPreferential ? 'Действует льготный утильсбор' : 'Применяется коммерческий утильсбор'}
+      </strong>
+      <span id="res-banner-reason">{ssr.util.reason}</span>
+    </div>
+
+    <div class="compare-grid">
+      <div class="year-box">
+        <div class="year-label">
+          <span>Декабрь 2026</span>
+          <span class="badge badge-gray">Сейчас</span>
+        </div>
+        <div class="year-main num" id="res-util-2026">{formatRub(ssr.util.fee2026)}</div>
+        <div class="year-sub num" id="res-coeff-2026">Утильсбор · коэфф. {ssr.util.coeff2026}</div>
+      </div>
+
+      <div class="year-box highlight">
+        <div class="year-label">
+          <span>С 1 января 2027</span>
+          <span
+            id="res-delta-pill"
+            class={`delta-badge num ${ssr.delta2027 > 0 ? 'delta-up' : 'delta-same'}`}
+          >
+            {ssr.delta2027 > 0 ? `+${formatRub(ssr.delta2027)}` : 'Без роста'}
+          </span>
+        </div>
+        <div class="year-main num" id="res-util-2027">{formatRub(ssr.util.fee2027)}</div>
+        <div class="year-sub num" id="res-coeff-2027">Утильсбор · коэфф. {ssr.util.coeff2027}</div>
+      </div>
+    </div>
+
+    <div class="breakdown">
+      <div class="b-row">
+        <span class="b-name">Цена авто (по курсу ЦБ {RATES_DATA.cbrDate})</span>
+        <span class="b-val num" id="res-price-rub">{formatRub(ssr.priceRub)}</span>
+      </div>
+
+      <div class="b-row">
+        <span class="b-name">Таможенная пошлина</span>
+        <span class="b-val num" id="res-duty">{formatRub(ssr.dutyRub)}</span>
+      </div>
+      <div class="b-note" id="res-duty-note">{ssr.dutyNote}</div>
+
+      <div class="b-row" id="row-excise" style={ssr.exciseRub > 0 ? '' : 'display:none;'}>
+        <span class="b-name">Акциз</span>
+        <span class="b-val num" id="res-excise">{formatRub(ssr.exciseRub)}</span>
+      </div>
+
+      <div class="b-row" id="row-vat" style={ssr.vatRub > 0 ? '' : 'display:none;'}>
+        <span class="b-name">НДС (22%)</span>
+        <span class="b-val num" id="res-vat">{formatRub(ssr.vatRub)}</span>
+      </div>
+
+      <div class="b-row">
+        <span class="b-name">Таможенный сбор за оформление</span>
+        <span class="b-val num" id="res-clearance">{formatRub(ssr.customsClearanceRub)}</span>
+      </div>
+
+      <div class="b-row">
+        <span class="b-name">Все платежи таможне (2026 / 2027)</span>
+        <span class="b-val num" id="res-customs-both">
+          {formatNum(ssr.totalCustoms2026)} / {formatRub(ssr.totalCustoms2027)}
+        </span>
+      </div>
+
+      <div class="b-row b-total">
+        <span class="b-name">Итого с авто (декабрь 2026)</span>
+        <span class="b-val num" id="res-grand-2026">{formatRub(ssr.grandTotal2026)}</span>
+      </div>
+
+      <div class="b-row" style="margin-top:-2px;">
+        <span class="b-name">Итого с авто (с 1 января 2027)</span>
+        <span class="b-val num" id="res-grand-2027">{formatRub(ssr.grandTotal2027)}</span>
+      </div>
+    </div>
+
+    <button type="button" class="btn-copy" id="btn-copy-calc">
+      Скопировать расчёт текстом
+    </button>
+  </div>
+</section>
+
+<script>
+  import {
+    calculateImport,
+    formatNum,
+    formatRub,
+    type AgeBracket,
+    type BuyerType,
+    type CurrencyCode,
+    type EngineType,
+    type RatesMap,
+  } from '../lib/calculator';
+
+  const root = document.getElementById('autoutil-calc');
+  if (root) {
+    const rates: RatesMap = JSON.parse(root.dataset.rates || '{}');
+    const cbrDate = root.dataset.cbrDate || '';
+    const carLabel = root.dataset.carLabel || 'Автомобиль';
+
+    const state: {
+      buyer: BuyerType;
+      engineType: EngineType;
+      age: AgeBracket;
+      volumeCc: number;
+      powerHp: number;
+      price: number;
+      currency: CurrencyCode;
+    } = {
+      buyer: (root.querySelector('[data-group="buyer"][aria-pressed="true"]')?.getAttribute('data-val') as BuyerType) || 'personal',
+      age: (root.querySelector('[data-group="age"][aria-pressed="true"]')?.getAttribute('data-val') as AgeBracket) || 'under3',
+      engineType: (root.querySelector('[data-group="engineType"][aria-pressed="true"]')?.getAttribute('data-val') as EngineType) || 'ice',
+      volumeCc: Number((document.getElementById('inp-volume') as HTMLInputElement).value) || 0,
+      powerHp: Number((document.getElementById('inp-power') as HTMLInputElement).value) || 150,
+      price: Number((document.getElementById('inp-price') as HTMLInputElement).value) || 0,
+      currency: ((document.getElementById('inp-currency') as HTMLSelectElement).value as CurrencyCode) || 'CNY',
+    };
+
+    const inpVol = document.getElementById('inp-volume') as HTMLInputElement;
+    const inpPow = document.getElementById('inp-power') as HTMLInputElement;
+    const inpPrice = document.getElementById('inp-price') as HTMLInputElement;
+    const inpCur = document.getElementById('inp-currency') as HTMLSelectElement;
+
+    const el = (id: string) => document.getElementById(id)!;
+
+    let lastRes = calculateImport(state, rates);
+
+    function render() {
+      const isEvLike = state.engineType === 'ev' || state.engineType === 'erev';
+      inpVol.disabled = state.engineType === 'ev';
+      el('label-power').textContent = isEvLike ? '30-мин мощность' : 'Мощность';
+
+      const r = calculateImport(state, rates);
+      lastRes = r;
+
+      el('hint-kw').textContent = `${r.powerKw} кВт`;
+      el('hint-price-rub').textContent = `≈ ${formatRub(r.priceRub)}`;
+
+      const banner = el('res-banner');
+      banner.className = `status-banner ${r.util.isPreferential ? 'status-green' : 'status-amber'}`;
+      el('res-banner-title').textContent = r.util.isPreferential
+        ? 'Действует льготный утильсбор'
+        : 'Применяется коммерческий утильсбор';
+      el('res-banner-reason').textContent = r.util.reason;
+
+      el('res-util-2026').textContent = formatRub(r.util.fee2026);
+      el('res-coeff-2026').textContent = `Утильсбор · коэфф. ${r.util.coeff2026}`;
+      el('res-util-2027').textContent = formatRub(r.util.fee2027);
+      el('res-coeff-2027').textContent = `Утильсбор · коэфф. ${r.util.coeff2027}`;
+
+      const deltaPill = el('res-delta-pill');
+      if (r.delta2027 > 0) {
+        deltaPill.className = 'delta-badge num delta-up';
+        deltaPill.textContent = `+${formatRub(r.delta2027)}`;
+      } else {
+        deltaPill.className = 'delta-badge num delta-same';
+        deltaPill.textContent = 'Без роста';
+      }
+
+      el('res-price-rub').textContent = formatRub(r.priceRub);
+      el('res-duty').textContent = formatRub(r.dutyRub);
+      el('res-duty-note').textContent = r.dutyNote;
+
+      el('row-excise').style.display = r.exciseRub > 0 ? '' : 'none';
+      el('res-excise').textContent = formatRub(r.exciseRub);
+
+      el('row-vat').style.display = r.vatRub > 0 ? '' : 'none';
+      el('res-vat').textContent = formatRub(r.vatRub);
+
+      el('res-clearance').textContent = formatRub(r.customsClearanceRub);
+      el('res-customs-both').textContent = `${formatNum(r.totalCustoms2026)} / ${formatRub(r.totalCustoms2027)}`;
+      el('res-grand-2026').textContent = formatRub(r.grandTotal2026);
+      el('res-grand-2027').textContent = formatRub(r.grandTotal2027);
+    }
+
+    root.querySelectorAll<HTMLButtonElement>('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const group = btn.dataset.group as 'buyer' | 'age' | 'engineType';
+        const val = btn.dataset.val!;
+        root.querySelectorAll<HTMLButtonElement>(`.seg-btn[data-group="${group}"]`).forEach((b) => {
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        });
+        (state as Record<string, unknown>)[group] = val;
+        if (group === 'engineType' && val !== 'ev' && state.volumeCc === 0) {
+          state.volumeCc = 1998;
+          inpVol.value = '1998';
+        }
+        render();
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const fill = chip.dataset.fill;
+        const val = Number(chip.dataset.val);
+        if (fill === 'volume' && !inpVol.disabled) {
+          state.volumeCc = val;
+          inpVol.value = String(val);
+        } else if (fill === 'power') {
+          state.powerHp = val;
+          inpPow.value = String(val);
+        }
+        render();
+      });
+    });
+
+    inpVol.addEventListener('input', () => {
+      state.volumeCc = Number(inpVol.value) || 0;
+      render();
+    });
+
+    inpPow.addEventListener('input', () => {
+      state.powerHp = Number(inpPow.value) || 1;
+      render();
+    });
+
+    inpPrice.addEventListener('input', () => {
+      state.price = Number(inpPrice.value) || 0;
+      render();
+    });
+
+    inpCur.addEventListener('change', () => {
+      state.currency = inpCur.value as CurrencyCode;
+      render();
+    });
+
+    const copyBtn = el('btn-copy-calc');
+    copyBtn.addEventListener('click', async () => {
+      const r = lastRes;
+      const lines = [
+        `Расчёт растаможки и утильсбора: ${carLabel}`,
+        `Параметры: ${state.volumeCc > 0 ? state.volumeCc + ' см³, ' : ''}${state.powerHp} л.с. (${r.powerKw} кВт)`,
+        `Цена авто (курс ЦБ ${cbrDate}): ${formatRub(r.priceRub)}`,
+        `Пошлина: ${formatRub(r.dutyRub)}`,
+        `Утильсбор 2026: ${formatRub(r.util.fee2026)} (коэфф. ${r.util.coeff2026})`,
+        `Утильсбор 2027: ${formatRub(r.util.fee2027)} (коэфф. ${r.util.coeff2027})`,
+        `Итого с авто 2026: ${formatRub(r.grandTotal2026)}`,
+        `Итого с авто 2027: ${formatRub(r.grandTotal2027)}`,
+      ];
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        copyBtn.textContent = 'Скопировано в буфер';
+        setTimeout(() => {
+          copyBtn.textContent = 'Скопировать расчёт текстом';
+        }, 1800);
+      } catch {
+        copyBtn.textContent = 'Не удалось скопировать';
+      }
+    });
+  }
+</script>

@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { EV_UTIL_TABLE, formatRub, ICE_UTIL_TABLE, UTIL_BASE_RATE } from '../lib/calculator';
+import { SITE } from '../data/site';
+
+const hpLabels = (rows: typeof ICE_UTIL_TABLE['1to2']) =>
+  rows.map((r, i) => {
+    const prev = i === 0 ? 0 : rows[i - 1].maxHp;
+    const label =
+      r.maxHp === Infinity
+        ? `Свыше ${prev} л.с.`
+        : i === 0
+          ? `До ${r.maxHp} л.с. (комм.)`
+          : `${prev + 1} – ${r.maxHp} л.с.`;
+    return { ...r, label };
+  });
+
+const evLabels = EV_UTIL_TABLE.map((r, i) => {
+  const prev = i === 0 ? 0 : EV_UTIL_TABLE[i - 1].maxKw;
+  const label =
+    r.maxKw === Infinity
+      ? `Свыше ${prev} кВт`
+      : i === 0
+        ? `До ${r.maxKw} кВт (~80 л.с., комм.)`
+        : `${(prev + 0.01).toFixed(2)} – ${r.maxKw} кВт`;
+  return { ...r, label };
+});
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Калькулятор', item: SITE.domain },
+      { '@type': 'ListItem', position: 2, name: 'Ставки 2026–2027', item: `${SITE.domain}/stavki-2026-2027/` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Таблица ставок и коэффициентов утильсбора 2026 и 2027 (ПП № 1291 / 1713)"
+  description="Актуальная таблица коэффициентов и сумм утилизационного сбора в РФ на 2026 и 2027 годы (индексация с 1 января 2027), ставки пошлин ЕТС и таможенного сбора."
+  canonicalPath="/stavki-2026-2027/"
+  schemas={schemas}
+>
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="/">Калькулятор</a>
+    <span>/</span>
+    <span>Ставки 2026–2027</span>
+  </nav>
+
+  <section class="hero">
+    <span class="hero-kicker">Базовая ставка категории M1: 20 000 ₽</span>
+    <h1>Таблицы ставок утильсбора и таможни 2026–2027</h1>
+    <p class="hero-sub">
+      Суммы по Постановлению Правительства РФ № 1291 (в редакции ПП № 1713). Для физлиц на авто до 160 л.с.
+      (и EV/EREV до 80 л.с. 30-мин мощности) сохраняется льгота <strong>3 400 ₽</strong> (до 3 лет) и
+      <strong> 5 200 ₽</strong> (старше 3 лет).
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>ДВС 1,0 – 2,0 л (1 000 – 2 000 см³)</h2>
+      <p>Коммерческая шкала и физлица на авто свыше 160 л.с.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>Мощность</th>
+            <th>Новые 2026</th>
+            <th>Новые 2027</th>
+            <th>Старше 3 лет 2026</th>
+            <th>Старше 3 лет 2027</th>
+          </tr>
+        </thead>
+        <tbody>
+          {hpLabels(ICE_UTIL_TABLE['1to2']).map((r) => (
+            <tr>
+              <td><strong>{r.label}</strong></td>
+              <td>{formatRub(r.new2026 * UTIL_BASE_RATE)} <span style="color:var(--subtle);">({r.new2026})</span></td>
+              <td><strong>{formatRub(r.new2027 * UTIL_BASE_RATE)}</strong></td>
+              <td>{formatRub(r.used2026 * UTIL_BASE_RATE)} <span style="color:var(--subtle);">({r.used2026})</span></td>
+              <td><strong>{formatRub(r.used2027 * UTIL_BASE_RATE)}</strong></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>ДВС 2,0 – 3,0 л (2 001 – 3 000 см³)</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>Мощность</th>
+            <th>Новые 2026</th>
+            <th>Новые 2027</th>
+            <th>Старше 3 лет 2026</th>
+            <th>Старше 3 лет 2027</th>
+          </tr>
+        </thead>
+        <tbody>
+          {hpLabels(ICE_UTIL_TABLE['2to3']).map((r) => (
+            <tr>
+              <td><strong>{r.label}</strong></td>
+              <td>{formatRub(r.new2026 * UTIL_BASE_RATE)} <span style="color:var(--subtle);">({r.new2026})</span></td>
+              <td><strong>{formatRub(r.new2027 * UTIL_BASE_RATE)}</strong></td>
+              <td>{formatRub(r.used2026 * UTIL_BASE_RATE)} <span style="color:var(--subtle);">({r.used2026})</span></td>
+              <td><strong>{formatRub(r.used2027 * UTIL_BASE_RATE)}</strong></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <AdSlot slotName="top" />
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Электромобили (EV) и последовательные гибриды (EREV)</h2>
+      <p>Расчёт по максимальной 30-минутной мощности электромоторов в кВт</p>
+    </div>
+    <div class="table-wrap">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>30-мин мощность (кВт)</th>
+            <th>Новые 2026</th>
+            <th>Новые 2027</th>
+            <th>Старше 3 лет 2026</th>
+            <th>Старше 3 лет 2027</th>
+          </tr>
+        </thead>
+        <tbody>
+          {evLabels.map((r) => (
+            <tr>
+              <td><strong>{r.label}</strong></td>
+              <td>{formatRub(r.new2026 * UTIL_BASE_RATE)} <span style="color:var(--subtle);">({r.new2026})</span></td>
+              <td><strong>{formatRub(r.new2027 * UTIL_BASE_RATE)}</strong></td>
+              <td>{formatRub(r.used2026 * UTIL_BASE_RATE)} <span style="color:var(--subtle);">({r.used2026})</span></td>
+              <td><strong>{formatRub(r.used2027 * UTIL_BASE_RATE)}</strong></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Единые ставки таможенных пошлин (ЕТС) для физлиц</h2>
+      <p>Решение Совета ЕЭК № 107</p>
+    </div>
+    <div class="table-wrap">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>Объём двигателя</th>
+            <th>Возраст 3–5 лет</th>
+            <th>Старше 5 лет</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>До 1 000 см³</td><td>1,5 € / см³</td><td>3,0 € / см³</td></tr>
+          <tr><td>1 001 – 1 500 см³</td><td>1,7 € / см³</td><td>3,2 € / см³</td></tr>
+          <tr><td>1 501 – 1 800 см³</td><td>2,5 € / см³</td><td>3,5 € / см³</td></tr>
+          <tr><td>1 801 – 2 300 см³</td><td>2,7 € / см³</td><td>4,8 € / см³</td></tr>
+          <tr><td>2 301 – 3 000 см³</td><td>3,0 € / см³</td><td>5,0 € / см³</td></tr>
+          <tr><td>Свыше 3 000 см³</td><td>3,6 € / см³</td><td>5,7 € / см³</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</BaseLayout>

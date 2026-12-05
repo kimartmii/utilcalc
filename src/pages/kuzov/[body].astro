@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CarCard from '../../components/CarCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import AffiliateBanner from '../../components/AffiliateBanner.astro';
+import { SITE } from '../../data/site';
+import { BODY_HUBS, CARS, getCarCalc, type BodyHub } from '../../lib/catalog';
+
+export function getStaticPaths() {
+  return BODY_HUBS.map((hub) => ({
+    params: { body: hub.slug },
+    props: { hub },
+  }));
+}
+
+interface Props {
+  hub: BodyHub;
+}
+
+const { hub } = Astro.props;
+const cars = CARS.filter((c) => hub.bodies.includes(c.body));
+const prefCars = cars.filter((c) => getCarCalc(c).util.isPreferential);
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Калькулятор', item: SITE.domain },
+      { '@type': 'ListItem', position: 2, name: hub.plural, item: `${SITE.domain}/kuzov/${hub.slug}/` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${hub.plural}: утильсбор и растаможка 2026–2027 (${cars.length} моделей)`}
+  description={hub.description}
+  canonicalPath={`/kuzov/${hub.slug}/`}
+  schemas={schemas}
+>
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="/">Калькулятор</a>
+    <span>/</span>
+    <span>{hub.plural}</span>
+  </nav>
+
+  <section class="hero">
+    <span class="hero-kicker">{cars.length} моделей · {prefCars.length} под льготу до 160 л.с.</span>
+    <h1>{hub.plural}: утильсбор и растаможка 2026–2027</h1>
+    <p class="hero-sub">{hub.description}</p>
+  </section>
+
+  <div class="filter-bar">
+    <button type="button" class="filter-pill active" data-bfilter="all">Все ({cars.length})</button>
+    <button type="button" class="filter-pill" data-bfilter="pref">Только льготные ≤160 л.с. ({prefCars.length})</button>
+    <button type="button" class="filter-pill" data-bfilter="comm">Свыше 160 л.с. ({cars.length - prefCars.length})</button>
+  </div>
+
+  <div class="cars-grid" id="body-grid">
+    {cars.map((car) => (
+      <CarCard car={car} />
+    ))}
+  </div>
+
+  <AdSlot slotName="top" />
+  <AffiliateBanner />
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Другие типы кузова</h2>
+    </div>
+    <div class="brands-grid">
+      {BODY_HUBS.filter((h) => h.slug !== hub.slug).map((other) => (
+        <a class="brand-card" href={`/kuzov/${other.slug}/`}>
+          <span>{other.plural}</span>
+          <span class="brand-count">{CARS.filter((c) => other.bodies.includes(c.body)).length}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var grid = document.getElementById('body-grid');
+      var pills = document.querySelectorAll('[data-bfilter]');
+      if (!grid) return;
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          pills.forEach(function (p) { p.classList.remove('active'); });
+          pill.classList.add('active');
+          var f = pill.getAttribute('data-bfilter');
+          grid.querySelectorAll('.car-card').forEach(function (card) {
+            var p = card.getAttribute('data-pref') === '1';
+            var ok = f === 'all' || (f === 'pref' && p) || (f === 'comm' && !p);
+            card.style.display = ok ? '' : 'none';
+          });
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

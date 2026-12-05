@@ -1,0 +1,107 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CarCard from '../../components/CarCard.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import AffiliateBanner from '../../components/AffiliateBanner.astro';
+import { SITE } from '../../data/site';
+import { formatRub } from '../../lib/calculator';
+import { AGE_LABELS, getBrands, getCarCalc, RATES_DATA, type BrandGroup } from '../../lib/catalog';
+
+export function getStaticPaths() {
+  return getBrands().map((group) => ({
+    params: { brand: group.brandSlug },
+    props: { group },
+  }));
+}
+
+interface Props {
+  group: BrandGroup;
+}
+
+const { group } = Astro.props;
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Калькулятор', item: SITE.domain },
+      { '@type': 'ListItem', position: 2, name: group.brand, item: `${SITE.domain}/brand/${group.brandSlug}/` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`Утильсбор и растаможка ${group.brand} 2026–2027 — расчёт по моделям`}
+  description={`Актуальный утильсбор и растаможка моделей ${group.brand} (${group.country}) на декабрь 2026 и с 1 января 2027 по курсам ЦБ РФ ${RATES_DATA.cbrDate}. Какие версии проходят под льготу до 160 л.с.`}
+  canonicalPath={`/brand/${group.brandSlug}/`}
+  schemas={schemas}
+>
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="/">Калькулятор</a>
+    <span>/</span>
+    <span>{group.brand}</span>
+  </nav>
+
+  <section class="hero">
+    <span class="hero-kicker">{group.country} · {group.cars.length} моделей в каталоге</span>
+    <h1>Утильсбор и растаможка {group.brand} в 2026–2027</h1>
+    <p class="hero-sub">
+      Из {group.cars.length} популярных версий {group.brand} под льготный утильсбор (3 400 / 5 200 ₽)
+      проходит <strong>{group.preferentialCount}</strong>. Выбери модель для точного расчёта под твою цену и возраст.
+    </p>
+  </section>
+
+  <div class="cars-grid">
+    {group.cars.map((car) => (
+      <CarCard car={car} />
+    ))}
+  </div>
+
+  <AdSlot slotName="top" />
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Сводная таблица {group.brand}: 2026 vs 2027</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>Модель</th>
+            <th>Объём / мощность</th>
+            <th>Возраст</th>
+            <th>Утильсбор 2026</th>
+            <th>Утильсбор 2027</th>
+            <th>Льгота физлица</th>
+          </tr>
+        </thead>
+        <tbody>
+          {group.cars.map((car) => {
+            const c = getCarCalc(car);
+            return (
+              <tr>
+                <td>
+                  <a href={`/auto/${car.slug}/`}><strong>{car.model}</strong></a>
+                  <div style="font-size:0.78rem;color:var(--subtle);">{car.trim}</div>
+                </td>
+                <td>{car.volumeCc > 0 ? `${car.volumeCc} см³ · ` : ''}{car.powerHp} л.с.</td>
+                <td>{AGE_LABELS[car.defaultAge]}</td>
+                <td>{formatRub(c.util.fee2026)}</td>
+                <td><strong>{formatRub(c.util.fee2027)}</strong></td>
+                <td>
+                  <span class={`badge ${c.util.isPreferential ? 'badge-green' : 'badge-amber'}`}>
+                    {c.util.isPreferential ? 'Да (≤160 л.с.)' : 'Нет (комм.)'}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <AffiliateBanner />
+</BaseLayout>

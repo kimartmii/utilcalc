@@ -1,0 +1,57 @@
+name: Ежедневное обновление курсов ЦБ РФ и IndexNow
+
+on:
+  schedule:
+    # Каждый день в 06:15 UTC = 09:15 МСК
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-rates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Update CBR exchange rates
+        run: python scripts/update_rates.py
+
+      - name: Verify math and catalog
+        run: node scripts/verify_math.mjs
+
+      - name: Commit updated rates (triggers Timeweb App Platform deploy)
+        run: |
+          if git diff --quiet src/data/rates.json; then
+            echo "Курсы ЦБ не изменились — коммит не требуется."
+          else
+            git config user.name "utilcalc-bot"
+            git config user.email "bot@utilcalc.ru"
+            git add src/data/rates.json
+            CBR_DATE=$(python -c "import json; print(json.load(open('src/data/rates.json'))['cbrDate'])")
+            git commit -m "chore: обновление курсов ЦБ РФ (${CBR_DATE})"
+            git push
+          fi
+
+      - name: Build and ping Yandex IndexNow (if INDEXNOW_KEY secret is set)
+        if: ${{ secrets.INDEXNOW_KEY != '' }}
+        env:
+          INDEXNOW_HOST: utilcalc.ru
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          python scripts/submit_indexnow.py

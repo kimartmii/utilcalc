@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CarCard from '../components/CarCard.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateBanner from '../components/AffiliateBanner.astro';
+import { SITE } from '../data/site';
+import { formatRub } from '../lib/calculator';
+import { CARS, ENGINE_LABELS, getCarCalc, RATES_DATA } from '../lib/catalog';
+
+const electrified = CARS.filter((c) => c.engineType !== 'ice');
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Калькулятор', item: SITE.domain },
+      { '@type': 'ListItem', position: 2, name: 'Гибриды и электромобили', item: `${SITE.domain}/gibridy-i-elektro/` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Утильсбор на гибриды (EREV/PHEV) и электромобили 2026–2027 — расчёт по 30-мин мощности"
+  description={`Расчёт утильсбора на электромобили и гибриды Li Auto, Zeekr, Voyah, BYD, Nissan e-Power, Toyota Prius в 2026 и 2027 годах (${electrified.length} моделей). Порог льготы 80 л.с. (58,84 кВт).`}
+  canonicalPath="/gibridy-i-elektro/"
+  schemas={schemas}
+>
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="/">Калькулятор</a>
+    <span>/</span>
+    <span>Гибриды и электромобили</span>
+  </nav>
+
+  <section class="hero">
+    <span class="hero-kicker">ПП № 1713 · правило 30-минутной мощности для EV и EREV</span>
+    <h1>Утильсбор на гибриды и электромобили 2026–2027</h1>
+    <p class="hero-sub">
+      Для последовательных гибридов (<strong>Li Auto, Voyah, Aito, Nissan e-Power</strong>) и чистых электромобилей
+      (<strong>Zeekr, Xiaomi, BYD, Tesla</strong>) льготный порог — всего <strong>80 л.с. (58,84 кВт)</strong> максимальной
+      30-минутной мощности. Для классических параллельных гибридов (<strong>Toyota Prius, Aqua, Kia Niro</strong>)
+      суммируется ДВС + электромотор с порогом 160 л.с.
+    </p>
+  </section>
+
+  <div class="cars-grid">
+    {electrified.map((car) => (
+      <CarCard car={car} />
+    ))}
+  </div>
+
+  <AdSlot slotName="top" />
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Таблица гибридов и электрокаров (ЦБ РФ {RATES_DATA.cbrDate})</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>Модель</th>
+            <th>Тип</th>
+            <th>Мощность в расчёте</th>
+            <th>Утильсбор 2026</th>
+            <th>Утильсбор 2027</th>
+            <th>Рост в 2027</th>
+          </tr>
+        </thead>
+        <tbody>
+          {electrified.map((car) => {
+            const c = getCarCalc(car);
+            return (
+              <tr>
+                <td>
+                  <a href={`/auto/${car.slug}/`}><strong>{car.brand} {car.model}</strong></a>
+                  <div style="font-size:0.78rem;color:var(--subtle);">{car.trim}</div>
+                </td>
+                <td>{ENGINE_LABELS[car.engineType]}</td>
+                <td>{car.powerHp} л.с. ({c.powerKw} кВт)</td>
+                <td>{formatRub(c.util.fee2026)}</td>
+                <td><strong>{formatRub(c.util.fee2027)}</strong></td>
+                <td>
+                  {c.delta2027 > 0 ? (
+                    <span class="delta-badge delta-up">+{formatRub(c.delta2027)}</span>
+                  ) : (
+                    <span class="delta-badge delta-same">Без роста</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <AffiliateBanner />
+</BaseLayout>

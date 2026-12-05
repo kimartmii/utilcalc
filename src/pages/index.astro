@@ -1,0 +1,221 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Calculator from '../components/Calculator.astro';
+import CarCard from '../components/CarCard.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateBanner from '../components/AffiliateBanner.astro';
+import { SITE } from '../data/site';
+import { BODY_HUBS, CARS, COUNTRY_HUBS, getBrands, getCarCalc, RATES_DATA } from '../lib/catalog';
+
+const brands = getBrands();
+const prefCount = CARS.filter((c) => getCarCalc(c).util.isPreferential).length;
+
+const faqs = [
+  {
+    q: 'Кто имеет право на льготный утильсбор 3 400 / 5 200 ₽ в 2026 и 2027 годах?',
+    a: 'Физическое лицо при ввозе 1 автомобиля в год строго для личного пользования (без продажи в течение 12 месяцев). Для ДВС и параллельных гибридов объём должен быть до 3,0 л и мощность не выше 160 л.с. (117,68 кВт). Для чистых электромобилей и последовательных гибридов (EREV) — 30-минутная мощность не выше 80 л.с. (58,84 кВт).',
+  },
+  {
+    q: 'На сколько вырастет утильсбор с 1 января 2027 года?',
+    a: 'Коммерческие ставки (в том числе для физлиц на авто мощнее 160 л.с.) по графику ПП № 1291 / № 1713 индексируются с 1 января 2027 года примерно на 10%. Льготные ставки 3 400 ₽ (до 3 лет) и 5 200 ₽ (старше 3 лет) для машин до 160 л.с. не меняются.',
+  },
+  {
+    q: 'Почему на сайте показаны точные курсы валют?',
+    a: `Таможенная пошлина ЕТС привязана к евро, а инвойсы из Китая, Кореи и Японии выставляются в юанях, вонах и иенах. На сайте автоматически загружены официальные курсы ЦБ РФ на ${RATES_DATA.cbrDate}.`,
+  },
+  {
+    q: 'Как считается утильсбор на последовательные гибриды вроде LiXiang (Li Auto) и Voyah?',
+    a: 'У последовательных гибридов (EREV) ДВС не соединён с колёсами, поэтому расчёт идёт по отдельной шкале электромобилей — исходя из суммарной максимальной 30-минутной мощности электродвигателей из СБКТС/ЭПТС, а не пиковой мощности из рекламных буклетов.',
+  },
+];
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `${SITE.brandName} — Калькулятор утильсбора и растаможки 2026–2027`,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Web',
+    url: SITE.domain,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="Калькулятор утильсбора и растаможки авто 2026–2027 — расчёт по ПП № 1713"
+  description={`Онлайн-калькулятор утильсбора и растаможки авто из Китая, Кореи, Японии и Европы по курсам ЦБ РФ (${RATES_DATA.cbrDate}). Сравнение ставок 2026 и индексации с 1 января 2027, порог 160 л.с., ${CARS.length} готовых моделей.`}
+  canonicalPath="/"
+  schemas={schemas}
+>
+  <section class="hero">
+    <span class="hero-kicker">Актуально: ПП № 1713 · сравнение декабрь 2026 vs 1 января 2027</span>
+    <h1>Калькулятор утильсбора и растаможки авто 2026–2027</h1>
+    <p class="hero-sub">
+      Точный расчёт льготного (до 160 л.с.) и коммерческого утильсбора, пошлины ЕТС и сборов по курсам ЦБ РФ на
+      <strong> {RATES_DATA.cbrDate}</strong>. Сразу видно, сколько добавит индексация с 1 января 2027 года.
+    </p>
+  </section>
+
+  <Calculator />
+
+  <AdSlot slotName="top" />
+
+  <AffiliateBanner />
+
+  <section class="section" id="catalog">
+    <div class="section-head">
+      <div>
+        <h2>Готовые расчёты по {CARS.length} популярным моделям</h2>
+        <p>
+          Параметры двигателя и средние цены уже подставлены. Из них
+          <a href="/lgota-do-160-ls/"><strong>{prefCount} моделей проходят под льготу 3 400 / 5 200 ₽</strong></a>.
+        </p>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <input
+        id="catalog-search"
+        class="input search-input"
+        type="search"
+        placeholder="Поиск модели: Monjaro, RAV4, Carnival, Stepwgn, BMW..."
+        aria-label="Поиск модели автомобиля"
+      />
+      <button type="button" class="filter-pill active" data-filter="all">Все ({CARS.length})</button>
+      <button type="button" class="filter-pill" data-filter="pref">Под льготу ≤160 л.с. ({prefCount})</button>
+      <button type="button" class="filter-pill" data-filter="Китай">Китай</button>
+      <button type="button" class="filter-pill" data-filter="Корея">Корея</button>
+      <button type="button" class="filter-pill" data-filter="Япония">Япония</button>
+      <button type="button" class="filter-pill" data-filter="Европа">Европа</button>
+    </div>
+
+    <div class="cars-grid" id="cars-grid">
+      {CARS.map((car) => (
+        <CarCard car={car} />
+      ))}
+    </div>
+    <p id="catalog-empty" style="display:none;color:var(--muted);margin-top:16px;">
+      Ничего не найдено по фильтру. Попробуй другое название или сбрось фильтр на «Все».
+    </p>
+  </section>
+
+  <AdSlot slotName="mid" />
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Подборки по странам и типам кузова</h2>
+      <p>Узкие каталоги с готовым расчётом под льготу 160 л.с. и сравнением 2026 vs 2027</p>
+    </div>
+    <div class="brands-grid" style="margin-bottom:12px;">
+      {COUNTRY_HUBS.map((h) => (
+        <a class="brand-card" href={`/iz-${h.slug}/`}>
+          <span>Авто {h.fromLabel}</span>
+          <span class="brand-count">{CARS.filter((c) => c.country === h.country).length}</span>
+        </a>
+      ))}
+      <a class="brand-card" href="/gibridy-i-elektro/">
+        <span>Гибриды и EV</span>
+        <span class="brand-count">{CARS.filter((c) => c.engineType !== 'ice').length}</span>
+      </a>
+      <a class="brand-card" href="/sravnenie/">
+        <span>Сравнить 2 авто</span>
+        <span class="brand-count">VS</span>
+      </a>
+    </div>
+    <div class="brands-grid">
+      {BODY_HUBS.map((b) => (
+        <a class="brand-card" href={`/kuzov/${b.slug}/`}>
+          <span>{b.plural}</span>
+          <span class="brand-count">{CARS.filter((c) => b.bodies.includes(c.body)).length}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Расчёт утильсбора по маркам</h2>
+      <p>{brands.length} брендов — кликни, чтобы сравнить модели одной марки</p>
+    </div>
+    <div class="brands-grid">
+      {brands.map((b) => (
+        <a class="brand-card" href={`/brand/${b.brandSlug}/`}>
+          <span>{b.brand}</span>
+          <span class="brand-count">{b.cars.length}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Частые вопросы по утильсбору 2026–2027</h2>
+    </div>
+    <div class="faq-list">
+      {faqs.map((item) => (
+        <details class="faq-item">
+          <summary>{item.q}</summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <AdSlot slotName="bottom" />
+
+  <script is:inline>
+    (function () {
+      var search = document.getElementById('catalog-search');
+      var grid = document.getElementById('cars-grid');
+      var empty = document.getElementById('catalog-empty');
+      var pills = document.querySelectorAll('.filter-pill');
+      if (!search || !grid) return;
+
+      var activeFilter = 'all';
+
+      function apply() {
+        var q = (search.value || '').trim().toLowerCase();
+        var cards = grid.querySelectorAll('.car-card');
+        var visible = 0;
+
+        cards.forEach(function (card) {
+          var text = card.getAttribute('data-search') || '';
+          var country = card.getAttribute('data-country') || '';
+          var pref = card.getAttribute('data-pref') === '1';
+
+          var matchFilter =
+            activeFilter === 'all' ||
+            (activeFilter === 'pref' && pref) ||
+            country === activeFilter;
+          var matchText = !q || text.indexOf(q) !== -1;
+
+          var show = matchFilter && matchText;
+          card.style.display = show ? '' : 'none';
+          if (show) visible++;
+        });
+
+        if (empty) empty.style.display = visible === 0 ? '' : 'none';
+      }
+
+      search.addEventListener('input', apply);
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          pills.forEach(function (p) { p.classList.remove('active'); });
+          pill.classList.add('active');
+          activeFilter = pill.getAttribute('data-filter') || 'all';
+          apply();
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

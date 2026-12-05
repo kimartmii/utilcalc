@@ -1,0 +1,182 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CarCard from '../components/CarCard.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateBanner from '../components/AffiliateBanner.astro';
+import { SITE } from '../data/site';
+import { formatRub } from '../lib/calculator';
+import {
+  AGE_LABELS,
+  CARS,
+  COUNTRY_HUBS,
+  getCarCalc,
+  RATES_DATA,
+  type CountryHub,
+} from '../lib/catalog';
+
+export function getStaticPaths() {
+  return COUNTRY_HUBS.map((hub) => ({
+    params: { country: hub.slug },
+    props: { hub },
+  }));
+}
+
+interface Props {
+  hub: CountryHub;
+}
+
+const { hub } = Astro.props;
+const cars = CARS.filter((c) => c.country === hub.country);
+const prefCount = cars.filter((c) => getCarCalc(c).util.isPreferential).length;
+const commCount = cars.length - prefCount;
+const rateVal = RATES_DATA.rates[hub.currency];
+const rateDisplay =
+  hub.currency === 'KRW'
+    ? `1 000 KRW = ${(rateVal * 1000).toFixed(2)} ₽`
+    : hub.currency === 'JPY'
+      ? `100 JPY = ${(rateVal * 100).toFixed(2)} ₽`
+      : `1 ${hub.currency} = ${rateVal.toFixed(2)} ₽`;
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Калькулятор', item: SITE.domain },
+      { '@type': 'ListItem', position: 2, name: `Авто ${hub.fromLabel}`, item: `${SITE.domain}/iz-${hub.slug}/` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${hub.title} — ${cars.length} моделей с расчётом онлайн`}
+  description={`Актуальный утильсбор и растаможка авто ${hub.fromLabel} в декабре 2026 и с 1 января 2027 (${cars.length} моделей, из них ${prefCount} под льготу до 160 л.с.). Курс ЦБ РФ: ${rateDisplay}.`}
+  canonicalPath={`/iz-${hub.slug}/`}
+  schemas={schemas}
+>
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="/">Калькулятор</a>
+    <span>/</span>
+    <span>Авто {hub.fromLabel}</span>
+  </nav>
+
+  <section class="hero">
+    <span class="hero-kicker num">ЦБ РФ {RATES_DATA.cbrDate} · {rateDisplay}</span>
+    <h1>{hub.title}</h1>
+    <p class="hero-sub">{hub.intro}</p>
+  </section>
+
+  <div class="card" style="margin-bottom:18px;background:var(--accent-soft);border-color:#bfdbfe;">
+    <strong style="display:block;margin-bottom:4px;color:var(--accent);">На что обратить внимание при ввозе {hub.fromLabel}</strong>
+    <span style="font-size:0.9rem;color:var(--text);">{hub.tip}</span>
+  </div>
+
+  <div class="filter-bar">
+    <input
+      id="country-search"
+      class="input search-input"
+      type="search"
+      placeholder={`Поиск модели ${hub.fromLabel}...`}
+      aria-label="Поиск по моделям"
+    />
+    <button type="button" class="filter-pill active" data-cfilter="all">Все ({cars.length})</button>
+    <button type="button" class="filter-pill" data-cfilter="pref">Под льготу ≤160 л.с. ({prefCount})</button>
+    <button type="button" class="filter-pill" data-cfilter="comm">Коммерческий сбор ({commCount})</button>
+  </div>
+
+  <div class="cars-grid" id="country-grid">
+    {cars.map((car) => (
+      <CarCard car={car} />
+    ))}
+  </div>
+
+  <AdSlot slotName="top" />
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Сравнительная таблица авто {hub.fromLabel}: 2026 vs 2027</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>Модель</th>
+            <th>Мотор</th>
+            <th>Возраст</th>
+            <th>Утильсбор 2026</th>
+            <th>Утильсбор 2027</th>
+            <th>Итого таможня 2026</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cars.map((car) => {
+            const c = getCarCalc(car);
+            return (
+              <tr>
+                <td>
+                  <a href={`/auto/${car.slug}/`}><strong>{car.brand} {car.model}</strong></a>
+                  <div style="font-size:0.78rem;color:var(--subtle);">{car.trim}</div>
+                </td>
+                <td>{car.volumeCc > 0 ? `${car.volumeCc} см³ · ` : ''}{car.powerHp} л.с.</td>
+                <td>{AGE_LABELS[car.defaultAge]}</td>
+                <td>{formatRub(c.util.fee2026)}</td>
+                <td><strong>{formatRub(c.util.fee2027)}</strong></td>
+                <td>{formatRub(c.totalCustoms2026)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <AffiliateBanner />
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Другие направления импорта</h2>
+    </div>
+    <div class="brands-grid">
+      {COUNTRY_HUBS.filter((h) => h.slug !== hub.slug).map((other) => (
+        <a class="brand-card" href={`/iz-${other.slug}/`}>
+          <span>Авто {other.fromLabel}</span>
+          <span class="brand-count">{CARS.filter((c) => c.country === other.country).length}</span>
+        </a>
+      ))}
+      <a class="brand-card" href="/gibridy-i-elektro/">
+        <span>Гибриды и EV</span>
+        <span class="brand-count">→</span>
+      </a>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var search = document.getElementById('country-search');
+      var grid = document.getElementById('country-grid');
+      var pills = document.querySelectorAll('[data-cfilter]');
+      if (!grid) return;
+      var mode = 'all';
+      function apply() {
+        var q = search ? (search.value || '').trim().toLowerCase() : '';
+        grid.querySelectorAll('.car-card').forEach(function (card) {
+          var t = card.getAttribute('data-search') || '';
+          var p = card.getAttribute('data-pref') === '1';
+          var okMode = mode === 'all' || (mode === 'pref' && p) || (mode === 'comm' && !p);
+          var okText = !q || t.indexOf(q) !== -1;
+          card.style.display = okMode && okText ? '' : 'none';
+        });
+      }
+      if (search) search.addEventListener('input', apply);
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          pills.forEach(function (p) { p.classList.remove('active'); });
+          pill.classList.add('active');
+          mode = pill.getAttribute('data-cfilter') || 'all';
+          apply();
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

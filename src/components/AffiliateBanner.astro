@@ -1,0 +1,31 @@
+---
+import { SITE } from '../data/site';
+
+const offers = [
+  SITE.affiliates.osago,
+  SITE.affiliates.autoCheck,
+  SITE.affiliates.autoLoan,
+].filter((o) => o.enabled);
+---
+
+{offers.length > 0 && (
+  <section class="section" aria-label="Полезные сервисы для автовладельцев">
+    <div class="affiliate-grid">
+      {offers.map((offer) => (
+        <a
+          class="aff-card"
+          href={offer.url}
+          rel="nofollow sponsored noopener noreferrer"
+          target={offer.url.startsWith('http') ? '_blank' : undefined}
+        >
+          <div>
+            <span class="aff-badge">{offer.badge}</span>
+            <p class="aff-title">{offer.title}</p>
+            <p class="aff-sub">{offer.subtitle}</p>
+          </div>
+          <span class="aff-cta">{offer.cta} →</span>
+        </a>
+      ))}
+    </div>
+  </section>
+)}

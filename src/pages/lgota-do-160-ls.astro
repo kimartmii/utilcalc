@@ -1,0 +1,91 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CarCard from '../components/CarCard.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateBanner from '../components/AffiliateBanner.astro';
+import { SITE } from '../data/site';
+import { CARS, getCarCalc, RATES_DATA } from '../lib/catalog';
+
+const prefCars = CARS.filter((c) => getCarCalc(c).util.isPreferential);
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Калькулятор', item: SITE.domain },
+      { '@type': 'ListItem', position: 2, name: 'Авто до 160 л.с.', item: `${SITE.domain}/lgota-do-160-ls/` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`Авто до 160 л.с. под льготный утильсбор 3 400 / 5 200 ₽ в 2026–2027 — список моделей`}
+  description={`Список из ${prefCars.length} популярных машин из Китая, Кореи, Японии и Европы мощностью до 160 л.с., которые проходят под льготный утильсбор в 2026 и 2027 годах без повышения ставки.`}
+  canonicalPath="/lgota-do-160-ls/"
+  schemas={schemas}
+>
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="/">Калькулятор</a>
+    <span>/</span>
+    <span>Авто до 160 л.с.</span>
+  </nav>
+
+  <section class="hero">
+    <span class="hero-kicker">Льготная ставка 3 400 ₽ / 5 200 ₽ · без роста с 1 января 2027</span>
+    <h1>Авто до 160 л.с. под льготный утильсбор 2026–2027</h1>
+    <p class="hero-sub">
+      После вступления в силу ПП № 1713 минимальный утильсбор для физлиц остался только для машин с ДВС до
+      <strong> 160 л.с. (117,68 кВт)</strong> и объёмом до 3,0 л при владении от 12 месяцев. Ниже —
+      {prefCars.length} проверенных моделей с расчётом по курсу ЦБ РФ на {RATES_DATA.cbrDate}.
+    </p>
+  </section>
+
+  <div class="filter-bar">
+    <button type="button" class="filter-pill active" data-country-filter="all">Все страны ({prefCars.length})</button>
+    <button type="button" class="filter-pill" data-country-filter="Китай">Китай</button>
+    <button type="button" class="filter-pill" data-country-filter="Корея">Корея</button>
+    <button type="button" class="filter-pill" data-country-filter="Япония">Япония</button>
+    <button type="button" class="filter-pill" data-country-filter="Европа">Европа</button>
+  </div>
+
+  <div class="cars-grid" id="pref-grid">
+    {prefCars.map((car) => (
+      <CarCard car={car} />
+    ))}
+  </div>
+
+  <AdSlot slotName="top" />
+
+  <section class="section card">
+    <h2 style="margin:0 0 10px;font-size:1.2rem;">На что смотреть, чтобы не слететь с льготы</h2>
+    <ul style="margin:0;padding-left:18px;color:var(--muted);display:flex;flex-direction:column;gap:8px;">
+      <li><strong>Точные кВт, а не рекламные л.с.:</strong> порог в постановлении — ровно 117,68 кВт (160 л.с.). Если в СБКТС попадёт 161 л.с., сбор вырастет с 5 200 ₽ до 1,49+ млн ₽.</li>
+      <li><strong>Запрет продажи 12 месяцев:</strong> продашь авто раньше года с даты таможенного ордера — таможня доначислит полную коммерческую разницу.</li>
+      <li><strong>Не больше 1 машины в год:</strong> второе авто, оформленное на то же физлицо в течение 12 месяцев, идёт по коммерческой шкале.</li>
+      <li><strong>Осторожнее с китайскими версиями:</strong> например, Toyota Camry 2.0 из Японии имеет 150 л.с. (льгота), а китайская Camry 2.0 — 173–178 л.с. (коммерческий сбор).</li>
+    </ul>
+  </section>
+
+  <AffiliateBanner />
+
+  <script is:inline>
+    (function () {
+      var btns = document.querySelectorAll('[data-country-filter]');
+      var grid = document.getElementById('pref-grid');
+      if (!grid) return;
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          btns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          var f = btn.getAttribute('data-country-filter');
+          grid.querySelectorAll('.car-card').forEach(function (card) {
+            var c = card.getAttribute('data-country');
+            card.style.display = f === 'all' || c === f ? '' : 'none';
+          });
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

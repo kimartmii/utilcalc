@@ -1,0 +1,41 @@
+---
+import { SITE } from '../data/site';
+
+interface Props {
+  slotName: 'top' | 'mid' | 'bottom';
+}
+
+const { slotName } = Astro.props;
+const blockId =
+  slotName === 'top'
+    ? SITE.rsya.blockTop
+    : slotName === 'mid'
+      ? SITE.rsya.blockMid
+      : SITE.rsya.blockBottom;
+
+const isDev = import.meta.env.DEV;
+const containerId = `yandex_rtb_${slotName}`;
+---
+
+{blockId ? (
+  <div class="ad-slot" aria-label="Реклама">
+    <div id={containerId}></div>
+    <script is:inline define:vars={{ blockId, containerId }}>
+      window.yaContextCb = window.yaContextCb || [];
+      window.yaContextCb.push(function () {
+        if (window.Ya && window.Ya.Context && window.Ya.Context.AdvManager) {
+          window.Ya.Context.AdvManager.render({
+            blockId: blockId,
+            renderTo: containerId,
+          });
+        }
+      });
+    </script>
+  </div>
+) : isDev && SITE.rsya.showPlaceholdersInDev ? (
+  <div class="ad-slot">
+    <div class="ad-placeholder">
+      Слот РСЯ ({slotName}) — пропиши ID блока в <code>src/data/site.ts</code> после прохождения модерации
+    </div>
+  </div>
+) : null}

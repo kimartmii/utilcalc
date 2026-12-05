@@ -1,0 +1,281 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateBanner from '../components/AffiliateBanner.astro';
+import { SITE } from '../data/site';
+import { formatRub } from '../lib/calculator';
+import { AGE_LABELS, CARS, getCarCalc, RATES_DATA } from '../lib/catalog';
+
+const defaultA = CARS.find((c) => c.slug === 'geely-monjaro') ?? CARS[0];
+const defaultB = CARS.find((c) => c.slug === 'geely-coolray') ?? CARS[1];
+const calcA = getCarCalc(defaultA);
+const calcB = getCarCalc(defaultB);
+
+const presets = [
+  { label: 'Geely Monjaro vs Coolray', a: 'geely-monjaro', b: 'geely-coolray' },
+  { label: 'Toyota RAV4 vs Mazda CX-5', a: 'toyota-rav4-20', b: 'mazda-cx-5-20' },
+  { label: 'Kia Carnival vs Honda Stepwgn', a: 'kia-carnival-22d', b: 'honda-stepwgn-15t' },
+  { label: 'Toyota Prado vs Skoda Kodiaq', a: 'toyota-land-cruiser-prado-27', b: 'skoda-kodiaq-15' },
+  { label: 'Li Auto L7 vs Zeekr 001', a: 'lixiang-l7', b: 'zeekr-001' },
+];
+
+const carsCompact = CARS.map((c) => {
+  const r = getCarCalc(c);
+  return {
+    slug: c.slug,
+    name: `${c.brand} ${c.model}`,
+    trim: c.trim,
+    country: c.country,
+    ageLabel: AGE_LABELS[c.defaultAge],
+    volumeCc: c.volumeCc,
+    powerHp: c.powerHp,
+    priceRub: r.priceRub,
+    dutyRub: r.dutyRub + r.exciseRub + r.vatRub,
+    util2026: r.util.fee2026,
+    util2027: r.util.fee2027,
+    delta2027: r.delta2027,
+    totalCustoms2026: r.totalCustoms2026,
+    totalCustoms2027: r.totalCustoms2027,
+    grand2026: r.grandTotal2026,
+    grand2027: r.grandTotal2027,
+    isPref: r.util.isPreferential,
+  };
+});
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Калькулятор', item: SITE.domain },
+      { '@type': 'ListItem', position: 2, name: 'Сравнение двух авто', item: `${SITE.domain}/sravnenie/` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Сравнение утильсбора и растаможки двух авто 2026–2027 онлайн"
+  description="Сравни утильсбор, таможенную пошлину и итоговую цену любых двух ввозимых моделей авто в декабре 2026 и с 1 января 2027 по курсам ЦБ РФ."
+  canonicalPath="/sravnenie/"
+  schemas={schemas}
+>
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a href="/">Калькулятор</a>
+    <span>/</span>
+    <span>Сравнение двух авто</span>
+  </nav>
+
+  <section class="hero">
+    <span class="hero-kicker">Наглядная разница в рублях · 2026 vs 2027</span>
+    <h1>Сравнение растаможки и утильсбора двух авто</h1>
+    <p class="hero-sub">
+      Выбери любые две модели из {CARS.length} в базе — сразу увидишь, сколько экономится на льготном пороге 160 л.с.
+      и как поменяется разница с 1 января 2027 года (курсы ЦБ РФ на {RATES_DATA.cbrDate}).
+    </p>
+  </section>
+
+  <div class="filter-bar" style="margin-bottom:14px;">
+    {presets.map((p) => (
+      <button type="button" class="filter-pill" data-preset-a={p.a} data-preset-b={p.b}>
+        {p.label}
+      </button>
+    ))}
+  </div>
+
+  <section class="card" id="cmp-root" data-cars={JSON.stringify(carsCompact)}>
+    <div class="input-row" style="margin-bottom:16px;">
+      <div class="field-group">
+        <label class="field-label" for="cmp-a">Автомобиль 1</label>
+        <select id="cmp-a" class="select">
+          {CARS.map((c) => (
+            <option value={c.slug} selected={c.slug === defaultA.slug}>
+              {c.brand} {c.model} — {c.trim}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="cmp-b">Автомобиль 2</label>
+        <select id="cmp-b" class="select">
+          {CARS.map((c) => (
+            <option value={c.slug} selected={c.slug === defaultB.slug}>
+              {c.brand} {c.model} — {c.trim}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+
+    <div id="cmp-verdict" class="status-banner status-green" style="margin-bottom:16px;">
+      <strong id="cmp-verdict-title">
+        {defaultB.brand} {defaultB.model} дешевле по таможне на {formatRub(Math.abs(calcA.totalCustoms2026 - calcB.totalCustoms2026))}
+      </strong>
+      <span id="cmp-verdict-sub">
+        С учётом индексации 1 января 2027 разница по таможенным платежам составит {formatRub(Math.abs(calcA.totalCustoms2027 - calcB.totalCustoms2027))}.
+      </span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="num">
+        <thead>
+          <tr>
+            <th>Показатель</th>
+            <th id="th-a">{defaultA.brand} {defaultA.model}</th>
+            <th id="th-b">{defaultB.brand} {defaultB.model}</th>
+          </tr>
+        </thead>
+        <tbody id="cmp-body">
+          <tr>
+            <td>Комплектация и страна</td>
+            <td>{defaultA.trim} ({defaultA.country})</td>
+            <td>{defaultB.trim} ({defaultB.country})</td>
+          </tr>
+          <tr>
+            <td>Льготный утильсбор</td>
+            <td>{calcA.util.isPreferential ? 'Да (≤160 л.с.)' : 'Нет (коммерческий)'}</td>
+            <td>{calcB.util.isPreferential ? 'Да (≤160 л.с.)' : 'Нет (коммерческий)'}</td>
+          </tr>
+          <tr>
+            <td>Утильсбор (декабрь 2026)</td>
+            <td><strong>{formatRub(calcA.util.fee2026)}</strong></td>
+            <td><strong>{formatRub(calcB.util.fee2026)}</strong></td>
+          </tr>
+          <tr>
+            <td>Утильсбор (с 1 января 2027)</td>
+            <td><strong>{formatRub(calcA.util.fee2027)}</strong></td>
+            <td><strong>{formatRub(calcB.util.fee2027)}</strong></td>
+          </tr>
+          <tr>
+            <td>Пошлина + сборы</td>
+            <td>{formatRub(calcA.dutyRub + calcA.exciseRub + calcA.vatRub)}</td>
+            <td>{formatRub(calcB.dutyRub + calcB.exciseRub + calcB.vatRub)}</td>
+          </tr>
+          <tr>
+            <td>Все платежи таможне (2026)</td>
+            <td><strong>{formatRub(calcA.totalCustoms2026)}</strong></td>
+            <td><strong>{formatRub(calcB.totalCustoms2026)}</strong></td>
+          </tr>
+          <tr>
+            <td>Итого с авто (декабрь 2026)</td>
+            <td><strong>{formatRub(calcA.grandTotal2026)}</strong></td>
+            <td><strong>{formatRub(calcB.grandTotal2026)}</strong></td>
+          </tr>
+          <tr>
+            <td>Итого с авто (с 1 января 2027)</td>
+            <td><strong>{formatRub(calcA.grandTotal2027)}</strong></td>
+            <td><strong>{formatRub(calcB.grandTotal2027)}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+      <a id="link-a" class="filter-pill" href={`/auto/${defaultA.slug}/`}>Открыть калькулятор {defaultA.brand} {defaultA.model} →</a>
+      <a id="link-b" class="filter-pill" href={`/auto/${defaultB.slug}/`}>Открыть калькулятор {defaultB.brand} {defaultB.model} →</a>
+      <button type="button" class="filter-pill" id="btn-share-cmp">Скопировать ссылку на сравнение</button>
+    </div>
+  </section>
+
+  <AdSlot slotName="top" />
+  <AffiliateBanner />
+
+  <script is:inline>
+    (function () {
+      var root = document.getElementById('cmp-root');
+      if (!root) return;
+      var cars = JSON.parse(root.getAttribute('data-cars') || '[]');
+      var bySlug = {};
+      cars.forEach(function (c) { bySlug[c.slug] = c; });
+
+      var selA = document.getElementById('cmp-a');
+      var selB = document.getElementById('cmp-b');
+      var thA = document.getElementById('th-a');
+      var thB = document.getElementById('th-b');
+      var body = document.getElementById('cmp-body');
+      var vTitle = document.getElementById('cmp-verdict-title');
+      var vSub = document.getElementById('cmp-verdict-sub');
+      var linkA = document.getElementById('link-a');
+      var linkB = document.getElementById('link-b');
+      var shareBtn = document.getElementById('btn-share-cmp');
+
+      function rub(n) {
+        return new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('a') && bySlug[params.get('a')]) selA.value = params.get('a');
+      if (params.get('b') && bySlug[params.get('b')]) selB.value = params.get('b');
+
+      function render() {
+        var a = bySlug[selA.value] || cars[0];
+        var b = bySlug[selB.value] || cars[1];
+        if (!a || !b) return;
+
+        thA.textContent = a.name;
+        thB.textContent = b.name;
+        linkA.href = '/auto/' + a.slug + '/';
+        linkA.textContent = 'Открыть калькулятор ' + a.name + ' →';
+        linkB.href = '/auto/' + b.slug + '/';
+        linkB.textContent = 'Открыть калькулятор ' + b.name + ' →';
+
+        var diff26 = a.totalCustoms2026 - b.totalCustoms2026;
+        var diff27 = a.totalCustoms2027 - b.totalCustoms2027;
+        if (diff26 === 0) {
+          vTitle.textContent = 'Таможенные платежи в 2026 году совпадают';
+        } else {
+          var cheaper = diff26 > 0 ? b.name : a.name;
+          vTitle.textContent = cheaper + ' дешевле по таможне на ' + rub(Math.abs(diff26));
+        }
+        vSub.textContent =
+          'С 1 января 2027 разница по платежам таможне составит ' +
+          rub(Math.abs(diff27)) +
+          ', а разница в полной цене с авто — ' +
+          rub(Math.abs(a.grand2027 - b.grand2027)) +
+          '.';
+
+        body.innerHTML =
+          '<tr><td>Комплектация и страна</td><td>' + a.trim + ' (' + a.country + ', ' + a.ageLabel + ')</td><td>' + b.trim + ' (' + b.country + ', ' + b.ageLabel + ')</td></tr>' +
+          '<tr><td>Льготный утильсбор</td><td>' + (a.isPref ? '<span class="badge badge-green">Да (льгота)</span>' : '<span class="badge badge-amber">Нет (комм.)</span>') + '</td><td>' + (b.isPref ? '<span class="badge badge-green">Да (льгота)</span>' : '<span class="badge badge-amber">Нет (комм.)</span>') + '</td></tr>' +
+          '<tr><td>Утильсбор (декабрь 2026)</td><td><strong>' + rub(a.util2026) + '</strong></td><td><strong>' + rub(b.util2026) + '</strong></td></tr>' +
+          '<tr><td>Утильсбор (с 1 января 2027)</td><td><strong>' + rub(a.util2027) + '</strong></td><td><strong>' + rub(b.util2027) + '</strong></td></tr>' +
+          '<tr><td>Пошлина + акциз/НДС</td><td>' + rub(a.dutyRub) + '</td><td>' + rub(b.dutyRub) + '</td></tr>' +
+          '<tr><td>Все платежи таможне (2026)</td><td><strong>' + rub(a.totalCustoms2026) + '</strong></td><td><strong>' + rub(b.totalCustoms2026) + '</strong></td></tr>' +
+          '<tr><td>Итого с авто (декабрь 2026)</td><td><strong>' + rub(a.grand2026) + '</strong></td><td><strong>' + rub(b.grand2026) + '</strong></td></tr>' +
+          '<tr><td>Итого с авто (с 1 января 2027)</td><td><strong>' + rub(a.grand2027) + '</strong></td><td><strong>' + rub(b.grand2027) + '</strong></td></tr>';
+
+        var url = new URL(window.location.href);
+        url.searchParams.set('a', a.slug);
+        url.searchParams.set('b', b.slug);
+        window.history.replaceState({}, '', url.toString());
+      }
+
+      selA.addEventListener('change', render);
+      selB.addEventListener('change', render);
+
+      document.querySelectorAll('[data-preset-a]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var pa = btn.getAttribute('data-preset-a');
+          var pb = btn.getAttribute('data-preset-b');
+          if (bySlug[pa]) selA.value = pa;
+          if (bySlug[pb]) selB.value = pb;
+          render();
+        });
+      });
+
+      if (shareBtn) {
+        shareBtn.addEventListener('click', async function () {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            shareBtn.textContent = 'Ссылка скопирована';
+            setTimeout(function () {
+              shareBtn.textContent = 'Скопировать ссылку на сравнение';
+            }, 1800);
+          } catch (e) {}
+        });
+      }
+
+      render();
+    })();
+  </script>
+</BaseLayout>
